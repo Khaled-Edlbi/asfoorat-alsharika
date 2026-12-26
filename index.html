@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="لعبة تحقيق كوميدية ثلاثية الأبعاد داخل مكتب: اكشف سر اليوم، ثم قرر هل تقوله أم تكتمه.">
+<link rel="icon" href="icon.svg">
+<title>عصفورة الشركة</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts/baloo.css">
+<style>
+:root{color-scheme:light;--ink:#1d2b3a;--paper:#fff6dc;--line:#dcc894;--coral:#e4573d;--teal:#0f5c63;--sun:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#8fd0e6;color:var(--ink);font:500 17px/1.55 "Baloo Bhaijaan 2",Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px;padding:6px 16px;background:#fff}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.go{background:var(--coral);color:#fff;font-weight:700}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="مشهد المكتب ثلاثي الأبعاد"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:12px;inset-inline:12px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+#top>*{background:var(--paper);border-radius:12px;padding:6px 14px;box-shadow:0 3px 0 #0003}
+#clock{font-weight:800;font-size:20px;line-height:32px;font-variant-numeric:tabular-nums}#clock.late{background:var(--coral);color:#fff}
+#goal{line-height:32px;max-width:100%}
+#top button{pointer-events:auto;font-weight:700}#top .sp{flex:1;background:none;box-shadow:none;padding:0}
+#eye{position:absolute;top:68px;inset-inline-start:12px;background:var(--paper);border-radius:12px;padding:6px 12px;display:flex;gap:9px;align-items:center;font-size:15px;font-weight:700;line-height:1.3;box-shadow:0 3px 0 #0003}#eye div{min-width:128px}#eye i{display:block;height:7px;border-radius:4px;background:#1d2b3a22;overflow:hidden;margin-top:3px}#eye i i{margin:0;background:#2f9b4f;width:0}#eye.warm i i{background:#e0a100}#eye.hot{background:var(--coral);color:#fff}#eye.hot i i{background:#fff}#eye.l{background:#cfeed6}
+@media(max-width:600px){#eye{top:auto;bottom:170px}}
+#dot{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0006}
+#dot.on{background:var(--sun);transform:scale(1.7)}
+#act{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);pointer-events:auto;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #0003}
+#act kbd,#top kbd,.keys kbd{font:700 14px/1 Arial;background:var(--ink);color:#fff;border-radius:6px;padding:4px 7px;margin-inline-end:6px;display:inline-block}
+#toast{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 18px;max-width:calc(100vw - 32px);width:max-content;text-align:center}
+.bub{position:absolute;left:0;top:0;background:#fff;border-radius:16px;padding:7px 14px;max-width:270px;width:max-content;font-weight:700;line-height:1.4;box-shadow:0 3px 0 #0003;text-align:center}
+.bub.far{opacity:.65;font-weight:500}
+#stick{position:absolute;left:24px;bottom:28px;width:120px;height:120px;border-radius:50%;background:#fff5;border:3px solid #fff9;pointer-events:auto;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--paper)}
+@media(min-width:0) and (pointer:fine){#stick{display:none}}
+@media(max-width:600px){#top kbd,#act kbd{display:none}#goal{order:5;font-size:15px;line-height:1.4}}
+</style>
+<div id="hud" hidden>
+  <div id="top"><div id="clock">9:00</div><div id="goal"></div><div class="sp"></div><div id="bird" hidden><svg viewBox="0 0 32 24" width="26" height="20" aria-hidden="true"><path d="M3 13q6-1 9-6 3-5 8-4 4 1 4 5l5 2-5 2q-1 8-9 8-6 0-8-4z" fill="#1d2b3a"/><circle cx="20" cy="7" r="1.5" fill="#fff"/><path d="M11 12q4 5 9 2" stroke="#ffc93c" stroke-width="2" fill="none"/></svg>عصفورة الشركة</div><button id="rep"><kbd>F</kbd><span></span></button><button id="bNote"><kbd>N</kbd>الدفتر</button><button id="bMenu"><kbd>P</kbd>القائمة</button></div>
+  <div id="eye"><svg viewBox="0 0 28 18" width="26" height="17" aria-hidden="true"><path d="M1 9Q14-5 27 9 14 23 1 9z" fill="#fff" stroke="#1d2b3a" stroke-width="2"/><circle cx="14" cy="9" r="4.4" fill="#1d2b3a"/></svg><div><span id="eyeT">زياد مطمئن</span><i><i id="eyeB"></i></i></div></div>
+  <div id="dot"></div><button id="act" hidden></button><div id="toast" role="status" hidden></div><div id="stick"><i></i></div>
+</div>
+
+<style>
+#talk{position:fixed;inset-inline:0;bottom:0;margin:auto;width:min(860px,100%);max-height:62vh;overflow:auto;background:var(--paper);border-radius:22px 22px 0 0;padding:16px 22px 18px;box-shadow:0 -5px 0 #0002}
+#talk h2{margin:0;font-size:23px;font-weight:800;line-height:1.2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#talk h2 small{font-size:15px;font-weight:500}
+.sw{width:22px;height:22px;border-radius:7px;border:2px solid #0002;flex:none;display:inline-block}
+#line{font-size:20px;margin:8px 0 12px;min-height:2.9em;line-height:1.45}
+#mine{margin:8px 0 0;font-size:16px;color:#0f5c63;font-weight:700;line-height:1.4}#say{display:flex;gap:8px;margin:0 0 10px}#sayT{flex:1;font:inherit;font-size:18px;min-height:46px;border:2px solid var(--teal);border-radius:12px;padding:4px 14px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}#sayT:focus{outline:3px solid var(--sun)}#sayB{min-width:74px}#say.wait{opacity:.55;pointer-events:none}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px}
+#opts button{text-align:start;display:flex;align-items:center;gap:8px;box-shadow:inset 0 0 0 2px var(--line);line-height:1.3}
+#opts button:hover{background:var(--sun)}#opts button.done{opacity:.62}#opts b{font:700 13px Arial;background:#1d2b3a18;border-radius:5px;padding:3px 7px;flex:none}
+#opts span{flex:1}#opts em{font-style:normal;font-size:13px;white-space:nowrap}
+</style>
+<section id="talk" hidden aria-live="polite"><h2 id="who"></h2><p id="mine" hidden></p><p id="line"></p><form id="say" hidden><input id="sayT" type="text" maxlength="400" autocomplete="off" aria-label="قل ما تريد"><button class="go" id="sayB">قل</button></form><div id="opts"></div></section>
+
+<style>
+.sheet{position:fixed;inset:0;background:#0f3d4299;display:grid;place-items:center;padding:14px;overflow:auto}
+.page{background:var(--paper);border-radius:20px;width:min(1020px,100%);max-height:100%;overflow:auto;padding:20px 24px 24px;box-shadow:0 8px 0 #0003}
+.page h2{margin:0;font-size:32px;line-height:1.1;font-weight:800}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.bar div{display:flex;gap:8px}
+.ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.p{background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.p h3{margin:0;font-size:19px;line-height:1.3;display:flex;gap:8px;align-items:center}.p h3 small{font-weight:500;font-size:14px}
+.p ul,.heard ul{margin:0;padding-inline-start:18px;font-size:15px;line-height:1.45;flex:1}.p li::marker{color:var(--coral)}
+.p .mk{display:flex;gap:6px}.p .mk button{flex:1;font-size:15px;background:#f3ead0;padding:4px}
+.p.s{box-shadow:inset 0 0 0 3px var(--coral)}.p.s .mk .a{background:var(--coral);color:#fff}.p.c{opacity:.6}.p.c .mk .b{background:var(--teal);color:#fff}
+#note h3.t{margin:6px 0 4px;font-size:20px;line-height:1.3}
+#brief{margin:0 0 8px;background:#0f5c63;color:#fff;border-radius:12px;padding:9px 15px;line-height:1.5}
+#clues{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}#clues li{background:#fff;border-radius:10px;padding:6px 12px;font-size:16px;line-height:1.4}#clues b{display:inline-block;margin-inline-end:10px;color:#0f5c63}#clues .no{background:none;box-shadow:inset 0 0 0 2px var(--line);opacity:.75}
+.scroll{overflow-x:auto;background:#fff;border-radius:14px}#ppl{border-collapse:collapse;width:100%;font-size:15px;line-height:1.3}#ppl th,#ppl td{padding:5px 9px;text-align:start;border-bottom:1px solid #efe4c4}#ppl thead th{position:sticky;top:0;background:#0f5c63;color:#fff;font-weight:700;white-space:nowrap}#ppl tbody th{font-weight:700;white-space:nowrap}#ppl small{display:inline-block;font-weight:500;font-size:13px;margin-inline-start:9px}#ppl .sw{width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px}#ppl .bad{background:#fbd9d0;color:#8f2412;font-weight:700}#ppl .mk{white-space:nowrap}#ppl button{min-height:34px;padding:2px 10px;font-size:14px;background:#f3ead0;margin-inline-start:4px}#ppl button.go{background:var(--coral)}#ppl tr.s{background:#ffe7ae}#ppl tr.s .a{background:var(--coral);color:#fff}#ppl tr.c>*{opacity:.38}#ppl tr.c .mk{opacity:1}#ppl tr.c .b{background:var(--teal);color:#fff}
+.rd{color:#0f5c63}.tm{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:1.2}.tm>i{display:block;width:84px;height:9px;border-radius:5px;background:#1d2b3a22;overflow:hidden}.tm>i>i{display:block;height:100%;background:#d89a00}.tm.lo>i>i{background:var(--coral)}.tm.hi>i>i{background:#2f9b4f}#talk .tm{margin-inline-start:auto}.mm{margin:0;font-size:15px;line-height:1.4}#top #bird{background:#8fd6f2;font-weight:800;line-height:32px;display:flex;gap:6px;align-items:center}
+.heard{margin-top:14px}.heard h3{margin:0 0 4px;font-size:20px}
+.none{margin:0;font-size:15px;flex:1}
+#sure{background:var(--sun);border-radius:14px;padding:10px 16px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#sure p{margin:0;flex:1;font-weight:700;min-width:200px}
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:8px;margin:14px 0;padding:0;list-style:none}
+.ev li{background:#fff;border-radius:12px;padding:10px 14px;line-height:1.45}.ev b{display:block}
+.res{font-size:19px;margin:8px 0}.res:empty{display:none}
+#end h3,#file h3.t{margin:14px 0 0;font-size:22px;line-height:1.3}
+#judge{clear:both;background:var(--sun);border:3px dashed var(--ink);border-radius:16px;padding:14px 18px;margin:12px 0;font-size:17px;line-height:1.5}#judge b{display:block;font-size:25px;font-weight:800;line-height:1.25;margin-bottom:4px}#judge span{display:inline-block;background:#fff;border-radius:9px;padding:2px 12px;margin:8px 0 0;margin-inline-end:8px;font-weight:700;font-size:15px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;margin:14px 0}.sum>div{background:var(--teal);color:#fff;border-radius:14px;padding:12px 16px;line-height:1.4;font-size:15px}.sum b{display:block;font-size:27px;font-weight:800;line-height:1.25}
+.mt{display:block;height:10px;border-radius:5px;background:#ffffff40;margin:6px 0 8px;overflow:hidden}.mt i{display:block;height:100%;background:var(--sun)}
+#endM{margin:0;padding-inline-start:20px}#endM b{display:inline-block;margin-inline-start:6px}.neg{color:#b5331c}.pos{color:#0f6b4a}
+#file ul.of{margin:6px 0 0;padding-inline-start:20px;line-height:1.5}#rep.bad{background:var(--coral);color:#fff}
+.pick{display:block;margin-top:12px}.pick select{font:inherit;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);padding:4px 12px;margin-inline-start:8px}
+#stamp{float:left;border:5px solid var(--coral);color:var(--coral);border-radius:12px;font-weight:800;font-size:38px;line-height:1;padding:10px 20px 14px;transform:rotate(-9deg);margin:6px 10px}
+</style>
+<section id="note" class="sheet" hidden><div class="page">
+  <div class="bar"><h2>دفتر الملاحظات</h2><div><button id="bAcc" class="go">توجيه الاتهام</button><button id="bBack">إغلاق</button></div></div>
+  <div id="sure" hidden><p id="sureT"></p><button id="bYes" class="go">نعم، هذا اتهامي</button><button id="bNo">تراجع</button></div>
+  <p id="hrq" hidden style="margin:0 0 12px;background:#fff;border-radius:12px;padding:8px 14px"></p><p id="brief"></p><h3 class="t">ما نعرفه عن صاحب السر</h3><ul id="clues"></ul><h3 class="t">الناس وعاداتهم</h3><p style="margin:2px 0 8px;font-size:15px">علامة الاستفهام تعني أن الشخص قالها عن نفسه ولم يؤكدها أحد. الخط العريض مؤكد.</p><div class="scroll"><table id="ppl"></table></div><div class="heard"><h3>أقوال سجلتها</h3><ul id="heard"></ul></div>
+</div></section>
+<section id="end" class="sheet" hidden><div class="page"><div id="stamp" aria-hidden="true" hidden>مفصول</div><h2 id="endT"></h2><p id="endP" class="res"></p><p id="endQ" class="res"></p><div id="judge" hidden></div><div id="endC" class="sum"></div><p id="endS" class="res"></p><ul id="endM"></ul><h3 id="endET">الأدلة</h3><ul id="endE" class="ev"></ul><h3 id="endBT">أحكام المكتب المسبقة</h3><ul id="endB" class="ev"></ul><button id="bAgain" class="go">قضية جديدة</button></div></section>
+<section id="file" class="sheet" hidden><div class="page"><div class="bar"><h2>ملف المكتب</h2><div><button id="bFileX" class="go">إغلاق</button><button id="bWipe">بدء مسيرة جديدة</button></div></div>
+  <div id="fTop" class="sum"></div><h3 class="t">ما تعرفه عن الزملاء</h3><p style="margin:2px 0 10px">تذكّر ما قالوه لك واسأل عنه في الأيام التالية، فالاهتمام يبني الثقة.</p><div id="fPpl" class="ppl"></div><h3 class="t">نصائح جمعتها</h3><ul id="fTips" class="of"></ul><h3 class="t">ما تعرفه عن المكتب</h3><ul id="fOff" class="of"></ul></div></section>
+<style>
+#next{position:fixed;inset:0;background:var(--teal);color:#fff;display:grid;place-content:center;padding:24px;gap:14px;text-align:center}
+#next h2{margin:0;font-size:clamp(44px,9vw,76px);font-weight:800;line-height:1}#next p{margin:0 auto;max-width:44ch}#nStrict{font-size:17px}
+#nTip{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px 24px;font-size:21px;line-height:1.5;box-shadow:0 6px 0 #0003}
+.nb{height:14px;border-radius:7px;background:#ffffff30;overflow:hidden;width:min(480px,86vw);margin:6px auto}.nb i{display:block;height:100%;background:var(--sun);transform-origin:right;animation:nb 9s linear both}@keyframes nb{from{transform:scaleX(0)}}
+#next .go{justify-self:center;padding:8px 34px}
+</style>
+<section id="next" hidden><h2 id="nDay"></h2><p id="nStrict"></p><p id="nTip" role="status"></p><div class="nb"><i id="nBar"></i></div><button id="bGo" class="go">ابدأ الآن</button></section>
+<section id="pause" class="sheet" hidden><div class="page" style="width:auto;text-align:center"><h2>توقف قصير</h2><p>اليوم لا يمضي وأنت واقف. الوقت يمر بالأسئلة والتفتيش فقط.</p><button id="bRes" class="go">متابعة</button> <button id="bFile">ملف المكتب</button> <button id="bMute" aria-pressed="false">كتم الصوت</button> <button id="bKey" hidden>الحوار الحر</button> <button id="bNew">بدء جولة جديدة</button> <label for="selC" class="pick">القضية <select id="selC"><option value="">عشوائية</option></select></label><p style="margin:12px 0 0;font-size:15px">الجولة الجديدة تلغي القضية الحالية. إن لم تتحرك الكاميرا، فاسحب بالفأرة للنظر.</p></div></section>
+
+<style>
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:auto}
+#start>div{background:var(--coral);color:#fff;padding:22px max(5vw,18px) 26px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px 40px;align-items:center}
+#start h1{margin:0;font-size:clamp(44px,8vw,76px);line-height:1;font-weight:800}
+#start p{margin:8px 0 14px;max-width:46ch;line-height:1.5}
+#start .go{background:var(--sun);color:var(--ink);font-size:21px;padding:8px 34px}
+.keys{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:16px}
+@media(max-width:680px){#start>div{grid-template-columns:1fr}}
+</style>
+<section id="start"><div><div><h1>عصفورة الشركة</h1><p>اكشف سر اليوم، ثم قرر: هل تقوله أم تكتمه أم تتحفّظ؟ المكتب يتذكر قرارك. اكسب ثقة الناس لتترقى من متدرب إلى مدير المكتب.</p><button id="bStart" class="go" disabled>يُفتح المكتب…</button><button id="bLink" hidden></button></div>
+<ul class="keys" dir="rtl"><li><kbd>W A S D</kbd>أو الأسهم للمشي، والفأرة للنظر</li><li><kbd>E</kbd>للحديث مع شخص أو فحص شيء</li><li><kbd>N</kbd>للدفتر والاتهام، و<kbd style="margin-inline-start:6px">F</kbd>لملف المكتب</li><li><kbd>C</kbd>للانخفاض والاختباء</li><li>اكتب لأي شخص ما تريد بكلماتك، وسيرد عليك بشخصيته (خيار إضافي بمفتاح Claude API).</li><li>قف قرب المتحدثين لتسمعهم. إن كانوا ثلاثة أو أكثر فقد يدعونك.</li></ul></div></section>
+
+<style>
+#bLink{display:block;margin-top:10px;background:none;color:#fff;text-decoration:underline;text-underline-offset:5px;padding:6px 2px;font-size:17px;text-align:start}#bLink:focus-visible{outline-color:#fff}
+#key{z-index:5}#key .page{max-width:560px}#key p{margin:6px 0 12px;font-size:16px;line-height:1.55}#key label{display:block;font-weight:700;margin:10px 0 4px}
+#kText,#kModel{width:100%;font:inherit;min-height:46px;border:2px solid var(--teal);border-radius:12px;padding:4px 14px;background:#fff;color:inherit}#kText{direction:ltr;text-align:left}
+#key label.ck{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px;margin:6px 0 0}#kKeep{width:22px;height:22px;accent-color:var(--teal);flex:none}
+#kState{min-height:1.6em;font-weight:700;color:var(--teal)}#kState.bad{color:#b3341d}#key .row{display:flex;gap:8px;flex-wrap:wrap}#key button:disabled{opacity:.6}
+</style>
+<section id="key" class="sheet" role="dialog" aria-modal="true" aria-labelledby="kT" hidden><div class="page"><h2 id="kT">الحوار الحر</h2><p>بمفتاح Claude API تكتب لأي زميل ما تريد، فيرد بشخصيته وذاكرته. اللعبة كاملة بدونه.</p>
+<form id="kForm" autocomplete="off"><label for="kText">المفتاح</label><input id="kText" type="password" autocomplete="off" spellcheck="false"><label for="kModel">النموذج</label><select id="kModel"></select><label class="ck"><input id="kKeep" type="checkbox">تذكّر المفتاح على هذا الجهاز</label>
+<p>يبقى المفتاح في متصفحك ويُرسل إلى Anthropic فقط، والاستهلاك على حسابك. استعمل مفتاحًا خاصًا باللعبة له حد إنفاق، ولا تحفظه على جهاز مشترك.</p><p id="kState" role="status"></p>
+<div class="row"><button id="kSave" class="go">اختبر وفعّل</button><button id="kDel" type="button" hidden>احذف المفتاح</button><button id="kClose" type="button">إغلاق</button></div></form></div></section>
+
+<script src="js/three.min.js"></script>
+<script src="js/people.js"></script>
+<script src="js/talks.js"></script>
+<script src="js/trust.js"></script>
+<script src="js/cases.js"></script>
+<script src="js/cases2.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/minds.js"></script>
+<script src="js/bonds.js"></script>
+<script src="js/watch.js"></script>
+<script src="js/link.js"></script>
+<script src="js/career.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
